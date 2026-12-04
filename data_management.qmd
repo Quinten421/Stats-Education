@@ -9,6 +9,10 @@ format: html
 #| label: packages
 library(tidyverse)
 library(googlesheets4)
+gs4_auth(
+  email = "jccerney@csuchico.edu",
+  cache = ".secrets"
+)
 ```
 
 ## Import
