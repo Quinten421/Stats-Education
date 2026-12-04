@@ -40,6 +40,7 @@ raw <- read_sheet(here::here("https://docs.google.com/spreadsheets/d/1oav4HNJmH5
 #| label: apply-fixes
 cleaned <- raw |>
   select(-timestamp) |>
+  mutate(college_math_classes = if_else(college_math_classes == 105, 1, college_math_classes)) |>
   drop_na()
 ```
 
