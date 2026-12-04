@@ -9,7 +9,7 @@ _Who has the problem, what decision or need it involves, why it matters, and wha
 * Applied Statistics 1 students
 * Gathering feedback to see if there is a problem
 * Is the problem stat concepts or the coding component?
-* People are getting hung up by the examples than the statistics behind why we are doing the example in the first place 
+* People are getting hung up by the examples rather than the statistics behind why we are doing the example in the first place 
 
 ## 2. Research question
 
