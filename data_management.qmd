@@ -1,0 +1,50 @@
+---
+title: "data_cleaned"
+format: html
+---
+
+## Setup
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(googlesheets4)
+gs4_auth(
+  email = "jccerney@csuchico.edu",
+  cache = ".secrets"
+)
+```
+
+## Import
+
+```{r}
+#| label: import
+raw <- read_sheet(here::here("https://docs.google.com/spreadsheets/d/1oav4HNJmH5mhFUMkMy2RFPHrmZbzac35CjxpKLD5pf4/edit?resourcekey=&gid=1991645189#gid=1991645189"), na = "No") |>
+  rename(
+    timestamp = Timestamp,
+    consent = `Do you consent to providing us information about your experience in this class?`,
+    year_in_school = `Year in School`,
+    college_math_classes = `How many college level math classes have you completed prior to taking Math 315? (please enter a number)`,
+    slr_comprehension = `How would you describe your comprehension of simple linear regression after these past few weeks?`,
+    instructional_elems = `Which element(s) of the instructional process did you find important to your comprehension of simple linear regression? Select all that apply.`,
+    slr_effect_on_stats_attitude = `After learning simple linear regression, what kind of effect has this had on how you feel about statistics?`,
+    expected_grade = `What grade do you expect to receive in the course?`
+  )
+```
+
+## Step 2: Apply Fixes
+
+### Remove `timestamp` or any missing values
+
+```{r}
+#| label: apply-fixes
+cleaned <- raw |>
+  select(-timestamp) |>
+  drop_na()
+```
+
+## Step 3: Save Object
+
+```{r}
+write_rds(cleaned, file = here::here("data/data_clean.rds"))
+```
