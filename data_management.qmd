@@ -10,7 +10,7 @@ format: html
 library(tidyverse)
 library(googlesheets4)
 gs4_auth(
-  email = "jccerney@csuchico.edu",
+  email = "qarobinson@csuchico.edu",
   cache = ".secrets"
 )
 ```
@@ -29,7 +29,7 @@ raw <- read_sheet(here::here("https://docs.google.com/spreadsheets/d/1oav4HNJmH5
     instructional_elems = `Which element(s) of the instructional process did you find important to your comprehension of simple linear regression? Select all that apply.`,
     slr_effect_on_stats_attitude = `After learning simple linear regression, what kind of effect has this had on how you feel about statistics?`,
     expected_grade = `What grade do you expect to receive in the course?`
-  )
+  )|> janitor::clean_names()
 ```
 
 ## Step 2: Apply Fixes
