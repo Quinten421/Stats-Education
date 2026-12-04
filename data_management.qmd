@@ -1,6 +1,6 @@
 ---
 title: "data_cleaned"
-format: html
+format: pdf
 ---
 
 ## Setup
@@ -10,7 +10,7 @@ format: html
 library(tidyverse)
 library(googlesheets4)
 gs4_auth(
-  email = "qarobinson@csuchico.edu",
+  email = "qarobinson@csuchico.edu", #jccerney@csuchico.edu,
   cache = ".secrets"
 )
 ```
@@ -48,3 +48,9 @@ cleaned <- raw |>
 ```{r}
 write_rds(cleaned, file = here::here("data/data_clean.rds"))
 ```
+
+
+```{r}
+glimpse(cleaned)
+```
+
