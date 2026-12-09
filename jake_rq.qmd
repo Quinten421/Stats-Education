@@ -3,3 +3,104 @@ title: "jake_rq"
 format: html
 ---
 
+## Research Question
+How does a student’s year in school and number of taken collegiate math courses predict their final expected grade for Math 315?
+
+## Setup
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(tidymodels)
+```
+
+## Import
+
+```{r}
+#| label: import
+data <- read_rds(here::here("data/data_clean.rds"))
+```
+
+## Modeling
+
+My response variable `expected_grade` is a categorical variable that is a numeric range, so I want to make it a factor.
+
+```{r}
+data <- data |>
+  mutate(expected_grade = case_when(
+    expected_grade == "A (above or at 93%)" ~ 4,
+    expected_grade == "A- (90-92%)" ~ 3.7, 
+    expected_grade == "B+ (87-89%)" ~ 3.3,
+    expected_grade == "B (83-86%)" ~ 3.0,
+    expected_grade == "B- (80-82%)" ~ 2.7,
+    expected_grade == "C+ (77-79%)" ~ 2.3,
+    expected_grade == "C (73-76%)" ~ 2.0,
+    expected_grade == "C- (70-72%)" ~ 1.7,
+    expected_grade == "D+ (67-69%)" ~ 1.3,
+    expected_grade == "D (63-66%)" ~ 1.0,
+    expected_grade == "D- (60-62%)" ~ 0.7,
+    expected_grade == "F (below 60%" ~ 0.0
+  ))
+```
+
+## Exploratory Work
+
+Univariate work on:
+
+* `year_in_school` 
+
+```{r}
+data |>
+  ggplot(aes(x = year_in_school, fill = year_in_school)) +
+  geom_bar()
+```
+
+There are 25 Juniors, 22 Seniors, and 3 Sophomores. This means that almost all of the data for `year_in_school` is made up Juniors or Seniors.
+
+* `college_math_classes`, filled by `year_in_school`
+
+```{r}
+data |>
+  ggplot(aes(x = college_math_classes, fill = year_in_school)) +
+  geom_bar()
+```
+
+We see that the majority of observed students take between 1 and 5 college math classes before Math 315.
+
+However, there are 3 outliers where students have taken at least 10 math classes before Math 315. This accounts for 6% of our total data.
+
+We now filter out the students who have taken 10 or more math classes.   
+
+```{r}
+data <- data |>
+  filter(college_math_classes < 10)
+```
+
+
+```{r}
+data |>
+  ggplot(aes(x = expected_grade, color = year_in_school)) +
+  geom_boxplot()
+```
+
+```{r}
+data |>
+  ggplot(aes(x = college_math_classes, y = expected_grade, color = year_in_school)) +
+  geom_point() + #geom_count()
+  labs(x = "Number of College Math Classes Taken", y = "Expected Grade (GPA)")
+```
+
+Now, I make the multiple linear regression model.
+
+```{r}
+fit_slr <- linear_reg() |>
+  set_engine("lm") |>
+  fit(expected_grade ~ year_in_school + college_math_classes, data = data)
+
+tidy(fit_slr)
+```
+
+
+```{r}
+
+```
