@@ -55,7 +55,7 @@ data |>
   geom_bar()
 ```
 
-There are 25 Juniors, 22 Seniors, and 3 Sophomores. This means that almost all of the data for `year_in_school` is made up Juniors or Seniors.
+There are 25 Juniors, 22 Seniors, and 3 Sophomores. This means that almost all of the data for `year_in_school` is made up Juniors or Seniors. We do not want to include the 3 Sophomores within our modeling as this is an outlying group.
 
 * `college_math_classes`, filled by `year_in_school`
 
@@ -69,14 +69,6 @@ We see that the majority of observed students take between 1 and 5 college math 
 
 However, there are 3 outliers where students have taken at least 10 math classes before Math 315. This accounts for 6% of our total data.
 
-We now filter out the students who have taken 10 or more math classes.   
-
-```{r}
-data <- data |>
-  filter(college_math_classes < 10)
-```
-
-
 ```{r}
 data |>
   ggplot(aes(x = expected_grade, color = year_in_school)) +
@@ -86,7 +78,7 @@ data |>
 ```{r}
 data |>
   ggplot(aes(x = college_math_classes, y = expected_grade, color = year_in_school)) +
-  geom_point() + #geom_count()
+  geom_count()
   labs(x = "Number of College Math Classes Taken", y = "Expected Grade (GPA)")
 ```
 
@@ -99,6 +91,7 @@ fit_slr <- linear_reg() |>
 
 tidy(fit_slr)
 ```
+
 
 
 ```{r}

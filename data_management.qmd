@@ -8,6 +8,7 @@ format: pdf
 ```{r}
 #| label: packages
 library(tidyverse)
+library(forcats)
 library(googlesheets4)
 gs4_auth(
   email = "jccerney@csuchico.edu",#"qarobinson@csuchico.edu"
@@ -34,19 +35,26 @@ raw <- read_sheet(here::here("https://docs.google.com/spreadsheets/d/1oav4HNJmH5
 
 ## Step 2: Apply Fixes
 
-### Remove `timestamp` or any missing values
+Remove `timestamp` or any missing values. We also want to drop any students who are Sophomores
 
 ```{r}
 #| label: apply-fixes
 cleaned <- raw |>
   select(-timestamp) |>
-  filter(college_math_classes < 10 & year_in_school != "Sophomore") |>
+  filter(year_in_school != "Sophmore") |>
   mutate(college_math_classes = if_else(college_math_classes == 105 | college_math_classes == 106, 1, college_math_classes)) |>
   drop_na()
+```
+
+```{r}
+cleaned$comp_new_lev <- factor(cleaned$slr_comprehension,
+                                levels = c("Strong comprehension","Moderate comprehension","Weak comprehension"))
+cleaned$slr_stats_attitude_lev <- factor(cleaned$slr_effect_on_stats_attitude, levels = c("It has had a positive effect on how I feel about statistics","It has not had either a positive or negative effect on how i feel about statistics","It has had a negative effect on how I feel about statistics"))
 ```
 
 ## Step 3: Save Object
 
 ```{r}
+#| label: save-to-file
 write_rds(cleaned, file = here::here("data/data_clean.rds"))
 ```
