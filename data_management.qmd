@@ -43,13 +43,23 @@ cleaned <- raw |>
   select(-timestamp) |>
   filter(year_in_school != "Sophmore") |>
   mutate(college_math_classes = if_else(college_math_classes == 105 | college_math_classes == 106, 1, college_math_classes)) |>
+  mutate(slr_effect_on_stats_attitude_num = ifelse(slr_effect_on_stats_attitude == "It has had a positive effect on how I feel about statistics", 1,0)) |> 
+  mutate(slr_comprehension_num = ifelse(slr_comprehension=="Strong comprehension", 1,0)) |>
   drop_na()
 ```
 
+Make `cleaned` relevelled `slr_comprehension` and `slr_effect_on_stats_attitude`, storing both in new columns (`compnewlev` and `slrstatsattitudelev`, respectively)
+
 ```{r}
-cleaned$compnewlev<-factor(cleaned$slr_comprehension,
+cleaned$compnewlev <- factor(cleaned$slr_comprehension,
                                 levels = c("Strong comprehension","Moderate comprehension","Weak comprehension"))
-cleaned$slrstatsattitudelev<-factor(cleaned$slr_effect_on_stats_attitude, levels = c("It has had a positive effect on how I feel about statistics","It has not had either a positive or negative effect on how i feel about statistics","It has had a negative effect on how I feel about statistics"))
+cleaned$slrstatsattitudelev <- factor(cleaned$slr_effect_on_stats_attitude, levels = c("It has had a positive effect on how I feel about statistics","It has not had either a positive or negative effect on how i feel about statistics","It has had a negative effect on how I feel about statistics"))
+```
+
+Set `college_math_classes` to `NA` if 10 or more college math classes
+
+```{r}
+cleaned$college_math_classes[cleaned$college_math_classes >= 10] <- NA
 ```
 
 ## Step 3: Save Object
