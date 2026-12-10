@@ -24,27 +24,17 @@ stats_educ <- readRDS(here::here("data/data_clean.rds"))
 glimpse(stats_educ)
 ```
 
-```{r}
-stats_educ$year_in_school[stats_educ$year_in_school == "Prefer not to say"] <- NA
-
-stats_educ <- stats_educ |> filter(year_in_school != "Sophmore")
-
-table(stats_educ$slr_comprehension)
-
-stats_educ$comp_new_lev <- fct_relevel(factor(stats_educ$slr_comprehension),
-                                       levels = c("Strong comprehension","Moderate comprehension","Weak comprehension"))
-                                       
-table(stats_educ$slr_comprehension,stats_educ$comp_new_lev)
-```
-
 #EDA
+
 ```{r}
 plot_frq(stats_educ,year_in_school)
-plot_frq(stats_educ,))
-plot_frq(stats_educ,slr_effect_on_stats_attitude)
+plot_frq(stats_educ,compnewlev)
+plot_frq(stats_educ,slrstatsattitudelev)
 plot_frq(stats_educ,college_math_classes)
 ```
+
 # Modeling
+
 ```{r}
 model.fit <-  |>
   fit(slr_effect_on_stats_attitude~college_math_classes+slr_comprehension+year_in_school, data = stats_educ)

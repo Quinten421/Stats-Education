@@ -11,7 +11,7 @@ library(tidyverse)
 library(forcats)
 library(googlesheets4)
 gs4_auth(
-  email = "jccerney@csuchico.edu",#"qarobinson@csuchico.edu"
+  email = "qarobinson@csuchico.edu",#"jccerney@csuchico.edu",
   cache = ".secrets"
 )
 ```
