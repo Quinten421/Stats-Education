@@ -12,6 +12,8 @@ How does a student’s year in school and number of taken collegiate math course
 #| label: packages
 library(tidyverse)
 library(tidymodels)
+library(patchwork)
+library(ggpubr)
 ```
 
 ## Import
@@ -55,7 +57,7 @@ data |>
   geom_bar()
 ```
 
-There are 25 Juniors, 22 Seniors, and 3 Sophomores. This means that almost all of the data for `year_in_school` is made up Juniors or Seniors. We do not want to include the 3 Sophomores within our modeling as this is an outlying group.
+There are 25 Juniors, 22 Seniors
 
 * `college_math_classes`, filled by `year_in_school`
 
@@ -67,33 +69,121 @@ data |>
 
 We see that the majority of observed students take between 1 and 5 college math classes before Math 315.
 
-However, there are 3 outliers where students have taken at least 10 math classes before Math 315. This accounts for 6% of our total data.
+However, there are 3 outliers where students have taken at least 10 math classes before Math 315. This accounts for approximately 6% of our total data.
+
+## Modeling
+
+# Multiple Linear Regression
 
 ```{r}
+#| layout-ncol: 2
 data |>
-  ggplot(aes(x = expected_grade, color = year_in_school)) +
-  geom_boxplot()
-```
-
-```{r}
+  ggplot(aes(x = college_math_classes, y = expected_grade)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm", color = "#8E2C90", se = FALSE) +
+  labs(x = "Number of College Math Classes Taken", y = "Expected Grade (GPA)")
 data |>
-  ggplot(aes(x = college_math_classes, y = expected_grade, color = year_in_school)) +
-  geom_count()
+  ggplot(aes(x = college_math_classes, y = expected_grade)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
   labs(x = "Number of College Math Classes Taken", y = "Expected Grade (GPA)")
 ```
 
-Now, I make the multiple linear regression model.
-
 ```{r}
-fit_slr <- linear_reg() |>
-  set_engine("lm") |>
-  fit(expected_grade ~ year_in_school + college_math_classes, data = data)
-
-tidy(fit_slr)
+cor(data$college_math_classes, data$expected_grade)
 ```
 
+`college_math_classes` and `expected_grade` have a negative, relatively weak relationship. This is important to consider since our dataset is so small.
 
+# Main vs. Interaction Effects
+
+Now I compare the main effects using `college_math_classes` and `year_in_school` as predictors. `college_math_classes*year_in_school` is then our interaction term.
 
 ```{r}
+fit_mlr_main <- linear_reg() |>
+  set_engine("lm") |>
+  fit(expected_grade ~ college_math_classes + year_in_school, data = data)
+fit_mlr_main_aug <- augment(fit_mlr_main$fit)
 
+fit_mlr_int <- linear_reg() |>
+  set_engine("lm") |>
+  fit(expected_grade ~ college_math_classes * year_in_school, data = data)
+fit_mlr_int_aug <- augment(fit_mlr_int$fit)
+```
+
+Now plot...
+
+```{r}
+p_main <- ggplot(fit_mlr_main_aug, aes(x = college_math_classes, y = expected_grade, color = year_in_school)) +
+  geom_point(alpha = 0.2) +
+  geom_line(aes(y = .fitted), linewidth = 1.5) +
+  labs(title = "Main effects", color = NULL)
+
+p_int <- ggplot(fit_mlr_int_aug, aes(x = college_math_classes, y = expected_grade, color = year_in_school)) +
+  geom_point(alpha = 0.2) +
+  geom_line(aes(y = .fitted), linewidth = 1.5) +
+  labs(title = "Interaction effects", color = NULL)
+
+p_main /
+  p_int +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
+It looks that there is very little difference between the main effects versus the interaction effects.
+
+Let's double-check this with $R^2$ and $R_{adj}^2$
+
+```{r}
+glance(fit_mlr_main)$r.squared
+glance(fit_mlr_int)$r.squared
+glance(fit_mlr_main)$adj.r.squared
+glance(fit_mlr_int)$adj.r.squared
+```
+
+Because the $R_{adj}^2$ for `fit_mlr_main` is greater than the $R_{adj}^2$ for `fit_mlr_int`, we should stick with the main effects.
+
+So our final `tidy` table of this will follow.
+
+```{r}
+fit_mlr_main <- linear_reg() |>
+  set_engine("lm") |>
+  fit(expected_grade ~ college_math_classes + year_in_school, data = data)
+
+tidy(fit_mlr_main)
+```
+
+Let $\hat{y}$ be `expected_grade`, $x_1 = 1$ for Juniors, and $x_2 = 1$ for Seniors.
+
+$$
+\hat{y} = 3.66 - 0.18x_1 - 0.06x_2
+$$
+
+**For interpreation:**
+
+* Intercept: 
+* $x_1$:
+* $x_2$: 
+
+# Bootstrapping
+
+```{r}
+observed_fit <- data |>
+  specify(expected_grade ~ college_math_classes + year_in_school) |>
+  fit()
+
+set.seed(8675309)
+
+boot_fits <- data |>
+  specify(expected_grade ~ college_math_classes + year_in_school) |>
+  generate(reps = 1000, type = "bootstrap") |>
+  fit()
+
+boot_fits |>
+  head()
+```
+
+```{r}
+boot_fits |>
+  gghistogram(x = "estimate", add = "mean") + 
+  labs(title = "Slopes of bootstrap samples")
 ```
