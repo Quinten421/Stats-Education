@@ -11,6 +11,7 @@ library(tidyverse)
 library(readr)
 library(sjPlot)
 library(forcats)
+library(patchwork)
 library(readxl)
 library(tidymodels)
 library(gtsummary)
@@ -21,33 +22,195 @@ stats_educ <- readRDS(here::here("data/data_clean.rds"))
 ```
 
 ```{r}
-glimpse(stats_educ)
+stats_educ <- stats_educ |> mutate(
+ai_agent = ifelse(grepl("AI Agent", instructional_elems), 1, 0),
+videos = ifelse(grepl("Videos", instructional_elems), 1, 0),
+in_class_examples = ifelse(grepl("In Class Examples", instructional_elems), 1, 0),
+lecture_materials = ifelse(grepl("Lecture Materials", instructional_elems), 1, 0),
+homework = ifelse(grepl("Homework", instructional_elems), 1, 0),
+textbook = ifelse(grepl("Textbook", instructional_elems), 1, 0),
+instructor_feedback = ifelse(grepl("Instructor Feedback", instructional_elems), 1, 0),
+talking_with_classmates = if_else(grepl("Talking with Classmates", instructional_elems), 1, 0))
 ```
 
 ```{r}
-stats_educ$year_in_school[stats_educ$year_in_school == "Prefer not to say"] <- NA
+stats_educ2 <- stats_educ |> mutate(
+ai_agent = ifelse(grepl("AI Agent", instructional_elems), 1, 0),
+videos = ifelse(grepl("Videos", instructional_elems), 1, 0),
+in_class_examples = ifelse(grepl("In Class Examples", instructional_elems), 1, 0),
+lecture_materials = ifelse(grepl("Lecture Materials", instructional_elems), 1, 0),
+homework = ifelse(grepl("Homework", instructional_elems), 1, 0),
+textbook = ifelse(grepl("Textbook", instructional_elems), 1, 0),
+instructor_feedback = ifelse(grepl("Instructor Feedback", instructional_elems), 1, 0),
+talking_with_classmates = if_else(grepl("Talking with Classmates", instructional_elems), 1, 0)) |> pivot_longer(
+  cols = ai_agent:instructor_feedback,
+  names_to = "instructional_elements",
+  values_to = "count"
+)
+```
 
-stats_educ <- stats_educ |> filter(year_in_school != "Sophmore")
 
-table(stats_educ$slr_comprehension)
+```{r}
+mines <- stats_educ |> select(slr_effect_on_stats_attitude,ai_agent,videos,homework,in_class_examples,lecture_materials,textbook,instructor_feedback,slr_comprehension,college_math_classes)
+```
 
-stats_educ$comp_new_lev <- fct_relevel(factor(stats_educ$slr_comprehension),
-                                       levels = c("Strong comprehension","Moderate comprehension","Weak comprehension"))
-                                       
-table(stats_educ$slr_comprehension,stats_educ$comp_new_lev)
+
+```{r}
+tbl_summary(mines) |> as_gt() |> gt::gtsave( "my plot1.png")
 ```
 
 #EDA
+
 ```{r}
 plot_frq(stats_educ,year_in_school)
-plot_frq(stats_educ,))
-plot_frq(stats_educ,slr_effect_on_stats_attitude)
+plot_frq(stats_educ,compnewlev)
+plot_frq(stats_educ,slrstatsattitudelev)
 plot_frq(stats_educ,college_math_classes)
+ggplot(stats_educ2,aes(x=instructional_elements,y=count,fill = year_in_school))+coord_flip()+geom_col(position = "fill")
+ggsave(
+  "myplot7.jpeg",
+  plot = get_last_plot(),
+  device = NULL,
+  path = NULL,
+  scale = 1,
+  width = NA,
+  height = NA,
+  units = c("in", "cm", "mm", "px"),
+  dpi = 300,
+  limitsize = TRUE,
+  bg = NULL,
+  create.dir = FALSE,
+)
 ```
-# Modeling
+
+We have a small number of sophomores so they were dropped for modeling concerns there were 3 respondents. We do have a small amount of strong and weak comprehension at (6 12.8% and 4 8.5%) which will be concerning. However we might be able to boot strap for these to get a better model. The model for stats attitude is a little more forgiving nature of a small sample such as ours.
+
+
+# Bivariate Analysis
+
 ```{r}
-model.fit <-  |>
-  fit(slr_effect_on_stats_attitude~college_math_classes+slr_comprehension+year_in_school, data = stats_educ)
+plot_xtab(stats_educ$slr_effect_on_stats_attitude,grp=stats_educ$college_math_classes)
+```
+
+
+
+# Modeling
+
+```{r}
+model.fit <- linear_reg() |>
+  fit(slr_effect_on_stats_attitude_num~ai_agent+videos+in_class_examples+lecture_materials+homework+textbook+instructor_feedback+talking_with_classmates+college_math_classes+slr_comprehension_num+year_in_school, data = stats_educ)
 
 tidy(model.fit)
 ```
+
+$$
+y=-.39-.066x_{1}+.11x_{2}+.26x_{3}+.28x_{4}-.07x_{5}-.06x_{6}+.18x_{7}+.14x_{8}+.07x_{9}+.27x_{10}-.043x_{11}
+$$
+
+## Bootstrap Model
+```{r}
+observed_educ <- stats_educ |>
+  specify(slr_effect_on_stats_attitude_num~ai_agent+videos+in_class_examples+lecture_materials+homework+textbook+instructor_feedback+talking_with_classmates+college_math_classes+slr_comprehension_num+year_in_school) |>
+  fit()
+
+set.seed(1117)
+
+boot_educ <- stats_educ |>
+  specify(slr_effect_on_stats_attitude_num~ai_agent+videos+in_class_examples+lecture_materials+homework+textbook+instructor_feedback+talking_with_classmates+college_math_classes+slr_comprehension_num+year_in_school) |>
+  generate(reps = 1000, type = "bootstrap") |>
+  fit()
+
+educ_ci <- get_confidence_interval(
+  boot_educ,
+  point_estimate = observed_educ,
+  level = 0.95,
+  type = "percentile"
+)
+
+educ_ci |>
+  mutate(lower_exp = exp(lower_ci), upper_exp = exp(upper_ci))
+```
+
+
+```{r}
+boot_educ_fit <- linear_reg() |>
+  set_engine("lm") |>
+  fit(slr_effect_on_stats_attitude_num~ai_agent+videos+in_class_examples+lecture_materials+homework+textbook+instructor_feedback+talking_with_classmates+college_math_classes+slr_comprehension_num+year_in_school,data = stats_educ)
+```
+
+
+```{r}
+glance(boot_educ_fit)$r.squared
+glance(boot_educ_fit)$adj.r.squared
+```
+
+```{r}
+stats_educ_main_fit <- linear_reg() |>
+  set_engine("lm") |>
+  fit(slr_effect_on_stats_attitude_num~ai_agent+videos+in_class_examples+lecture_materials+homework+textbook+instructor_feedback+talking_with_classmates+college_math_classes+slr_comprehension_num+year_in_school, data = stats_educ)
+stats_educ_main_fit_aug <- augment(stats_educ_main_fit$fit)
+
+stats_educ_int_fit <- linear_reg() |>
+  set_engine("lm") |>
+  fit(slr_effect_on_stats_attitude_num~ai_agent+videos+in_class_examples+lecture_materials+homework+textbook+instructor_feedback+talking_with_classmates+college_math_classes+slr_comprehension_num+year_in_school+(ai_agent*videos*in_class_examples*lecture_materials*homework*textbook*instructor_feedback*talking_with_classmates*college_math_classes*slr_comprehension_num*year_in_school), data = stats_educ)
+stats_educ_int_fit_aug <- augment(stats_educ_int_fit$fit)
+```
+
+```{r}
+glance(stats_educ_main_fit)$r.squared
+glance(stats_educ_main_fit)$adj.r.squared
+
+glance(stats_educ_int_fit)$r.squared
+glance(stats_educ_int_fit)$adj.r.squared
+```
+
+
+```{r}
+p_main <- ggplot(stats_educ_main_fit_aug, 
+                 aes(x=slr_comprehension_num,y =slr_effect_on_stats_attitude_num,colour = year_in_school)) +
+  geom_point(alpha = 0.2)+
+  geom_line(aes(y = .fitted), linewidth = 1.5) +
+  labs(title = "Main effects", color = NULL)
+
+p_int <- ggplot(stats_educ_int_fit_aug, 
+                aes(x=slr_comprehension_num,y = slr_effect_on_stats_attitude_num, colour = year_in_school)) +
+  geom_point(alpha = 0.2) +
+  geom_line(aes(y = .fitted), linewidth = 1.5) +
+  labs(title = "Interaction effects", color = NULL)
+
+p_main /
+  p_int +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+
+ggsave(
+  "myplot12.jpeg",
+  plot = get_last_plot(),
+  device = NULL,
+  path = NULL,
+  scale = 1,
+  width = NA,
+  height = NA,
+  units = c("in", "cm", "mm", "px"),
+  dpi = 300,
+  limitsize = TRUE,
+  bg = NULL,
+  create.dir = FALSE,
+)
+
+
+```
+
+```{r}
+sum(stats_educ$ai_agent)
+sum(stats_educ$videos)
+sum(stats_educ$in_class_examples)
+sum(stats_educ$lecture_materials)
+sum(stats_educ$homework)
+sum(stats_educ$textbook)
+sum(stats_educ$instructor_feedback)
+sum(stats_educ$talking_with_classmates)
+16+16+43+37+32+18+21+18
+```
+
+
+
