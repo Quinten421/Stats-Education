@@ -1,5 +1,4 @@
 ---
-title: "jake_rq"
 format: html
 ---
 
@@ -176,15 +175,15 @@ $$
 
 **For interpretation:**
 
-* Intercept: A Junior having an `expected_grade` of 3.804 is not impossible, but it is highly unlikely as Juniors taking Math 315 are typically have taken at least 1 other math course during their time in college as a prerequisite.
-* $x_1$: While holding all other variables constant, for each 1% increase in `expected_grade`, we expect a 0.255% decrease in a Math 315 student being a Senior, on average.
-* $x_2$: While holding all other variables constant, for each 1% increase in `expected_grade`, we expect a 0.116% increase in the number of college math classes a Math 315 student has taken, on average.
-* $x_3$: While holding all other variables constant, for each 1% increase in `expected_grade`, we expect a 0.059% decrease in a Math 315 student having a moderate comprehension of simple linear regression, on average.
-* $x_4$: While holding all other variables constant, for each 1% increase in `expected_grade`, we expect a 1.773% increase in a Math 315 student having a weak comprehension of simple linear regression, on average. (This part of the model seems counter intuitive or does not work as we had intended it to.)
-* $x_5$: While holding all other variables constant, for each 1% increase in `expected_grade`, we expect a 0.073% decrease that learning simple linear regression has had a neutral effect on a Math 315 student's attitude towards statistics, on average.
-* $x_6$: While holding all other variables constant, for each 1% increase in `expected_grade`, we expect a 0.418% decrease that learning simple linear regression has had a negative effect on a Math 315 student's attitude towards statistics, on average.
-* $x_2x_3$: While holding all other variables constant, for each 1% increase in `expected_grade`, we expect a 0.257% decrease in the number of college math classes a Math 315 student with a moderate comprehension of simple linear regression has taken, on average.
-* $x_2x_4$: While holding all other variables constant, for each 1% increase in `expected_grade`, we expect a 1.259% decrease in the number of college math classes a Math 315 student with a weak comprehension of simple linear regression has taken, on average.
+* Intercept: A Junior having an expected grade of 3.804 for Math 315 is not impossible, but it is highly unlikely as Juniors who take Math 315 typically have taken at least 1 other math course during their time in college as a prerequisite.
+* $x_1$: While holding all other variables constant, for each additional Senior taking Math 315, we expect a 0.255% decrease in a Math 315 student's expected grade, on average.
+* $x_2$: While holding all other variables constant, for each additional college math class taken, we expect a 0.116% increase in a Math 315 student's expected grade, on average.
+* $x_3$: While holding all other variables constant, for each additional Math 315 student who has a moderate comprehension of simple linear regression, we expect a 0.059% decrease in a Math 315 student's expected grade, on average.
+* $x_4$: While holding all other variables constant, for each additional Math 315 student who has a weak comprehension of simple linear regression, we expect a 1.773% increase in a Math 315 student's expected grade, on average. (This part of the model seems counter intuitive or does not work as we had intended it to. We do not expect that a weak comprehension of a class concept results in a higher grade in the class.)
+* $x_5$: While holding all other variables constant, for each additional Math 315 student where learning simple linear regression had a neutral effect on their attitude towards statistics, we expect a 0.073% decrease in a Math 315 student's expected grade, on average.
+* $x_6$: While holding all other variables constant, for each additional Math 315 student where learning simple linear regression had a negative effect on their attitude towards statistics, we expect a 0.418% decrease in a Math 315 student's expected grade, on average.
+* $x_2x_3$: While holding all other variables constant, for each additional college math class taken for a student with a moderate comprehension of simple linear regression, we expect a 0.257% decrease in a Math 315 student's expected grade, on average.
+* $x_2x_4$: While holding all other variables constant, for each additional college math class taken for a student with a weak comprehension of simple linear regression, we expect a 1.259% decrease in a Math 315 student's expected grade, on average.
 
 # Bootstrapping
 
@@ -221,4 +220,4 @@ get_confidence_interval(
 
 Most of these bootstrapped 95% confidence intervals contain 0 within their intervals, indicating that 0 (no relationship between the predictor and response variable) is a plausible value for the slope. Also, `expected_grade` cannot be below 0 and cannot exceed 4, so any values within this restricted range is extrapolated.
 
-For the 95% bootstrapped confidence interval that does not contain 0, 
+The 95% bootstrapped confidence interval that does not contain 0 is the intercept, when `year_in_school` is set equal to be a Junior. For this interpretion, we are 95% confident that for each additional Junior taking Math 315, we expect their expected grade for the course will be between 3.212 and 5.835. Because we want to avoid extrapolation, this confidence interval can only be between 3.212 and 4.0. Recall, our intercept for our multiple linear regression model with one interaction term is 3.804, which is inside this interval.
