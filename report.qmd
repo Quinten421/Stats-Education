@@ -1,0 +1,282 @@
+---
+title: "report"
+format:
+  pdf:
+    echo: false
+---
+
+```{r}
+library(tidyverse)
+library(readr)
+library(sjPlot)
+library(forcats)
+library(patchwork)
+library(readxl)
+library(tidymodels)
+library(gtsummary)
+```
+
+## **Introduction**
+
+The problem we set out to solve for the Intro to Data Science class was to see if it is possible to relate simple linear regression attitude towards statistics in Math 315 Applied Statistics 1 to the number of college math classes, instructional elements, year in school, and their expected grade. This research question is another tool to gauge how educators are doing in communicating materials to students in a comprehensible way. This research question is very important in the realm of statistics, since if we fail to pass the vital knowledge of statistics it can lead to detrimental downstream effects for various scientific communities. As without the basic foundations of statistical analysis it is impossible to communicate research to the rest of the scientific community. We aimed to solve this problem by sending a short survey to the active enrollment in Applied Stats 1 at Chico State in order to get an idea of how the comprehension of the simple linear regression section went. The **two research questions** we asked for our project were: \* How does a student’s year in school, number of taken collegiate math courses, instructional elements, and simple linear regression comprehension predict the overall effect that they feel towards statistics? \* How does a student’s year in school, number of taken collegiate math courses, simple linear regression comprehension, and the overall effect a student feels towards statistics after learning simple linear regression predict their expected grade?
+
+## **Data Source**
+
+As stated in our introduction we decided to survey the active class of Chico State’s Applied stats 1 course with a short form survey during the 14th week of the semester. Since we collected the data manually there was no source to cite other than ourselves. This survey was completely anonymous. In order to achieve this no verifying information was asked to be disclosed in the survey. Consent was given at the beginning of the survey with a simple yes or no, each question in our survey had an option to prefer not to say. This was used for the purpose of answering our research question specifically. There were a total of 7 questions that were asked: Consent, Year in School, Number of College Math Classes taken, How would you describe your comprehension of **simple linear regression** after these past few weeks?, Which element(s) of the instructional process did you find important to your comprehension of **simple linear regression**? Select all that apply., After learning **simple linear regression**, what kind of effect has this had on how you feel about statistics?, and What grade do you expect to receive in the course?. One row of the data was one student in the class. This was then read into R Studio as an rds file for the purposes of our exploratory data analysis and our models we made as a part of our project.
+
+## **Data Preparation**
+
+In order to clean the data that we collected, we had to first get our data out of the Google Forms we used as our collection instruments. We then looked over response answers, setting any rows that either said no to consenting to the survey or “Prefer not to say” as missing. After our raw data was stored, we renamed our column names to represent each of the 7 survey questions in a much shorter, easy-to-read format. For the question about how many collegiate math courses a student had taken before Math 315, we saw that some students wrote the prerequisite instead of the number we wanted them to write (i.e. 105 instead of 1), so we had to correct this.
+
+During our exploratory data analysis, we found that there were only 3 Sophomores who had taken the survey, with the rest being either Juniors or Seniors. For modeling using linear regression, these were treated as outliers and filtered out. Our analysis then was only on the Juniors and Seniors who had responded. We also found that 3 students had taken 10 or more college level math courses. We had to exclude these responses, too because it would inflate the fitted linear regression model for one of our research questions. Since this data set is so small (48 observations), we could not include Sophomores or students who took 10 or more collegiate math classes.
+
+For the survey questions: How would you describe your comprehension of simple linear regression after these past few weeks? and After learning simple linear regression, what kind of effect has this had on how you feel about statistics?, we had to alter the multiple choice responses for these 2 columns in order to run linear regression on them. One of these columns is a predictor for our first research question and the other is a categorical response variable for that same question. Both are ordinal. For the predictor variable, it is to measure student comprehension of simple linear regression, with its answer choices either being weak, moderate, or strong comprehension. Our response variable here is a student’s overall attitude toward statistics after learning simple linear regression. Students had the choice to respond by saying simple linear regression either had a negative, neutral, or positive effect on their overall attitude towards statistics. We coded these answers to be -1, 0, and 1 respectively so we could do linear regression. We created 2 new columns for these answers rather than overwriting our 2 original columns and its respective answers.
+
+After all of our necessary data cleaning in our data_management.qmd file, we saved this final data object by writing it to an rds file and stored it in a data folder in our R project.
+
+## **Analysis Methods**
+
+We did multiple linear regression for both our research questions as it was the only we found appropriate to answer our research questions. Looking at our first research question, the response variable is the overall effect that simple linear regression has had on how a student feels towards statistics. Recall from our data preparation section that this was an ordinal categorical variable, so this required appropriate manipulation for linear regression to become a numeric variable. Its predictors are a student’s year in school (character variable), number of collegiate math courses (numeric variable) instruction elements used to teach simple linear regression (character variable), and simple linear regression comprehension (a character variable which we manipulated as previously mentioned in data preparation to a numeric variable).
+
+For our second research question, our response variable was the grade a student expected to end with for Math 315. This was asked in terms of letter grades (A+, A, A-, …) so this required restructuring to turn it into a numeric variable. This response was represented by GPA (0.0 to 4.0). The predictors for this research question were a student’s year in school (character variable), number of collegiate math courses (numeric variable), simple linear regression comprehension (numeric variable), and a student’s attitude toward statistics after learning simple linear regression (numeric variable).
+
+## **Results**
+
+Univariate Analysis for first research question: How does a student’s year in school, number of taken collegiate math courses, instructional elements, and simple linear regression comprehension predict the overall effect that they feel towards statistics?
+
+```{r}
+stats_educ <- readRDS(here::here("data/data_clean.rds"))
+```
+
+```{r}
+stats_educ <- stats_educ |> mutate(
+ai_agent = ifelse(grepl("AI Agent", instructional_elems), 1, 0),
+videos = ifelse(grepl("Videos", instructional_elems), 1, 0),
+in_class_examples = ifelse(grepl("In Class Examples", instructional_elems), 1, 0),
+lecture_materials = ifelse(grepl("Lecture Materials", instructional_elems), 1, 0),
+homework = ifelse(grepl("Homework", instructional_elems), 1, 0),
+textbook = ifelse(grepl("Textbook", instructional_elems), 1, 0),
+instructor_feedback = ifelse(grepl("Instructor Feedback", instructional_elems), 1, 0),
+talking_with_classmates = if_else(grepl("Talking with Classmates", instructional_elems), 1, 0))
+```
+
+```{r}
+stats_educ2 <- stats_educ |> mutate(
+ai_agent = ifelse(grepl("AI Agent", instructional_elems), 1, 0),
+videos = ifelse(grepl("Videos", instructional_elems), 1, 0),
+in_class_examples = ifelse(grepl("In Class Examples", instructional_elems), 1, 0),
+lecture_materials = ifelse(grepl("Lecture Materials", instructional_elems), 1, 0),
+homework = ifelse(grepl("Homework", instructional_elems), 1, 0),
+textbook = ifelse(grepl("Textbook", instructional_elems), 1, 0),
+instructor_feedback = ifelse(grepl("Instructor Feedback", instructional_elems), 1, 0),
+talking_with_classmates = if_else(grepl("Talking with Classmates", instructional_elems), 1, 0)) |> pivot_longer(
+  cols = ai_agent:instructor_feedback,
+  names_to = "instructional_elements",
+  values_to = "count"
+)
+```
+
+```{r}
+mines <- stats_educ |> select(slr_effect_on_stats_attitude,ai_agent,videos,homework,in_class_examples,lecture_materials,textbook,instructor_feedback,slr_comprehension,college_math_classes)
+```
+
+```{r}
+tbl_summary(mines) |> as_gt() |> gt::gtsave( "my plot1.png")
+```
+
+![](images/clipboard-53307145.png)
+
+```{r}
+plot_frq(stats_educ,year_in_school)
+plot_frq(stats_educ,compnewlev)
+plot_frq(stats_educ,slrstatsattitudelev)
+plot_frq(stats_educ,college_math_classes)
+ggplot(stats_educ2,aes(x=instructional_elements,y=count,fill = year_in_school))+coord_flip()+geom_col(position = "fill")
+ggsave(
+  "myplot7.jpeg",
+  plot = get_last_plot(),
+  device = NULL,
+  path = NULL,
+  scale = 1,
+  width = NA,
+  height = NA,
+  units = c("in", "cm", "mm", "px"),
+  dpi = 300,
+  limitsize = TRUE,
+  bg = NULL,
+  create.dir = FALSE,
+)
+```
+
+Response Variable: Students outlook on statistics based on the Simple Linear Regression section.
+
+![](images/clipboard-3162697052.png)
+
+As you can see we have a total of 48 respondents post cleaning. A total of 17 (35.4%) respondents felt this class had a positive effect on how they felt about statistics. A total of 26 (54.2%) people said that this had a neutral effect on how they felt about statistics. A total of 5 (10.4%) students said that this class had a negative effect on how they felt about statistics.
+
+Explanatory Variables: Year in School, Simple Linear Regression Comprehension Level, Number of College Classes, Instructional Elements
+
+![](images/clipboard-587888612.png)
+
+For the demographics we only asked what year in school you were in which we had a small handful of sophomores who were dropped for the models below. We had 25 (52.1%) juniors and 23 (47.9%) seniors.
+
+![](images/clipboard-670726837.png)
+
+Now for the comprehension level was a simple question to see how they felt about the simple linear regression topic was comprehended to them. 6 (12.5%) of the respondents said that they had a strong comprehension of simple linear regression. 37 (77.1%) of the respondents said they had a moderate comprehension level. 5 (10.4%) of the respondents said they had a weak comprehension of the simple linear regression material.
+
+![](images/clipboard-300967603.png)
+
+The respondents were asked how many math classes they took in college as a measure of how comfortable they were with math classes in general. 6 (13.3%) people said they had 1 college math class before math 315. 13 (28.9%)  people answered that they took 2 college math classes before math 315. 13 (28.9%) people said they took 3 college math classes before math 315. 10 (22.2%) people said that they took 4 college math classes before math 315. 2 (4.4%) people said that they took 5 classes before math 315. 1 (2.2%)  person said that they took 6 college math classes before math 315.
+
+![](images/clipboard-2066868212.png)
+
+There were a total 201 responses for all of the instructional elements the participants selected from all that apply. 16 (7.9%) of the total participants thought that the ai agent played a part in making the class more manageable. 16 (7.9%) of the total participants thought that the videos played a part in making the class more manageable. 43 (21.9%) of the participants thought that the in class examples were helpful in making the class more manageable. 37 (18.4%) participants thought that the lecture materials were helpful in making the class more manageable. 32 (15.9%) thought that the homework was helpful in making the class more manageable. 18 (8.9%) participants thought that the textbook was helpful in making the class more manageable. 21 (10.4%) participants thought that the instructor feedback was helpful in making the class more manageable. 18 (8.9%) participants thought that talking with classmates was helpful in making the class more manageable.
+
+Bivariate Analysis:
+
+![](images/clipboard-3806427711.png)
+
+In the interest of saving space I kept it to the main one this research question was using. In the weak comprehension category when compared to the  simple linear regressions effect on how the person views statistics, 13.5% (n=5) of the total moderate comprehension had a negative attitude of statistics coming out of this lesson. For the people who had a neutral outlook on statistics coming out of this section, 60% (n=3) said they had weak comprehension of the total of weak comprehension responses, 54.0% (n=20) of the moderate comprehension responses, 50% (n=3) of the total strong comprehension respondents said the had neutral impact on how they thought about statistics. For the people who had a positive attitude after the section, 40% (n=2) of the total weak comprehension people, 32.4% (n=12) of the total moderate comprehension, and 50% (n=3) of the total strong comprehension.
+
+Model:
+
+For the model for this research question, we went with a multilinear regression model.
+
+![](images/clipboard-2243575794.png)
+
+Let the intercept be the average student has a negative outlook on statistics by about -.39 in this math 315 class.
+
+Let $x_1$ be the effect the ai agent had on the participant’s attitude on statistics. We expect that the ai agent causes a negative .066 correlation for each new participant’s attitude on statistics. Holding the other values constant.
+
+Let \$x_2\$ be the effect the videos had on the participant’s attitude on statistics. We expect that the videos .11 positive correlation for each new participant’s attitude on statistics. Holding the other values constant.
+
+Let $x_3$ be the effect the in class examples had on the participant’s attitude on statistics. We expect that the in class examples cause a positive .26 correlation for each new participant’s attitude on statistics. Holding the other values constant.
+
+Let $x_4$ be the effect of the lecture materials on the participant’s attitude on statistics. We expect that the lecture materials cause a positive .28 correlation for each new participant’s attitude on statistics. Holding the other values constant.
+
+Let $x_5$ be the effect of the in class examples on the participant’s attitude on statistics. We expect that the lecture materials cause a positive .28 correlation for each new participant’s attitude on statistics. Holding the other values constant.
+
+Let $x_6$ be the effect of the homework on the participant’s attitude on statistics. We expect that the homework causes a negative .07 correlation for each new participant’s attitude on statistics. Holding the other values constant.
+
+Let $x_7$ be the effect of the instructor feedback on the participant’s attitude on statistics. We expect that the instructor feedback will cause a negative .17 correlation for each new participant’s attitude on statistics. Holding the other values constant.
+
+Let $x_8$ be the effect of talking with classmates on the participant’s attitude on statistics. We expect that the talking class mates will cause a positive .14 correlation for each new participant’s attitude on statistics. Holding the other values constant.
+
+Let $x_9$ be the effect of the amount of math classes on the participant’s attitude on statistics. We expect that the number of college math classes to cause a positive .27 correlation for each new participant’s attitude on statistics. Holding the other values constant.
+
+Let $x_{10}$ be the effect of the slr comprehension on the participant’s attitude on statistics. We expect that the slr comprehension causes a positive .066 correlation for each new participant on average. Holding the other values constant.
+
+Let $x_{11}$ be the year in school’s effect on the participant’s attitude on statistics. We expect that the year in school causes a negative .043 correlation for each new participant on average. Holding the other values constant.
+
+The model fits rather poorly for the research questions we were trying to answer. The p values were all larger than .05. When we tried to bootstrap it all of the intervals returned a value of zero which meant there was no significance in any of the variables that were tested. The R squared for this boot strap was .214 and then the adjusted R squared value was -.047 which was bizarre for the main effect model. The interaction effect model didn’t even work.
+
+Multiple linear regression analysis for second research question: How does a student’s year in school, number of taken collegiate math courses, simple linear regression comprehension, and the overall effect a student feels towards statistics after learning simple linear regression predict their expected grade?
+
+For my univariate analysis on the variable year_in_school, I made a bar chart to see how many Juniors and Seniors we had with our 48 total observations.
+
+```{r}
+data <- read_rds(here::here("data/data_clean.rds"))
+```
+
+## Modeling
+
+My response variable `expected_grade` is a categorical variable that is a numeric range, so I want to make it a factor.
+
+```{r}
+data <- data |>
+  mutate(expected_grade = case_when(
+    expected_grade == "A (above or at 93%)" ~ 4,
+    expected_grade == "A- (90-92%)" ~ 3.7, 
+    expected_grade == "B+ (87-89%)" ~ 3.3,
+    expected_grade == "B (83-86%)" ~ 3.0,
+    expected_grade == "B- (80-82%)" ~ 2.7,
+    expected_grade == "C+ (77-79%)" ~ 2.3,
+    expected_grade == "C (73-76%)" ~ 2.0,
+    expected_grade == "C- (70-72%)" ~ 1.7,
+    expected_grade == "D+ (67-69%)" ~ 1.3,
+    expected_grade == "D (63-66%)" ~ 1.0,
+    expected_grade == "D- (60-62%)" ~ 0.7,
+    expected_grade == "F (below 60%" ~ 0.0
+  ))
+```
+
+```{r}
+data |>
+  ggplot(aes(x = year_in_school, fill = year_in_school)) +
+  geom_bar()
+```
+
+We found that there were 25 Juniors and 23 Seniors.
+
+Now we fit a line with a loess line with the number of college level math courses used to explain the expected grade a student gets in Math 315.
+
+```{r}
+data |>
+  ggplot(aes(x = college_math_classes, y = expected_grade)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm", color = "#8E2C90", se = FALSE) +
+  labs(x = "Number of College Math Classes Taken", y = "Expected Grade (GPA)")
+data |>
+  ggplot(aes(x = college_math_classes, y = expected_grade)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  labs(x = "Number of College Math Classes Taken", y = "Expected Grade (GPA)")
+```
+
+Now I compare the main effects using `college_math_classes`, `year_in_school`, `compnewlev`, and `slrstatsattitudelev` as predictors for `expected_grade` as my response variable. We then use the same predictors for estimating `expected_grade`, with an interaction term between `college_math_classes` and `compnewlev`. Let’s plot the two results.
+
+```{r}
+fit_mlr_main <- linear_reg() |>
+  set_engine("lm") |>
+  fit(expected_grade ~ college_math_classes + year_in_school + compnewlev + slrstatsattitudelev, data = data)
+fit_mlr_main_aug <- augment(fit_mlr_main$fit)
+
+fit_mlr_int <- linear_reg() |>
+  set_engine("lm") |>
+  fit(expected_grade ~ year_in_school + college_math_classes * compnewlev + slrstatsattitudelev, data = data)
+fit_mlr_int_aug <- augment(fit_mlr_int$fit)
+```
+
+```{r}
+p_main <- ggplot(fit_mlr_main_aug, aes(x = college_math_classes, y = expected_grade, color = year_in_school)) +
+  geom_point(alpha = 0.2) +
+  geom_line(aes(y = .fitted), linewidth = 1.5) +
+  labs(title = "Main effects", color = NULL)
+
+p_int <- ggplot(fit_mlr_int_aug, aes(x = college_math_classes, y = expected_grade, color = year_in_school)) +
+  geom_point(alpha = 0.2) +
+  geom_line(aes(y = .fitted), linewidth = 1.5) +
+  labs(title = "Interaction effect", color = NULL)
+
+p_main /
+  p_int +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
+The two plots look very similar, but there are a few discrepancies for each.
+
+We see that the main effect and interaction effect line for Juniors is very similar, with a bigger dip in the interaction effect when `college_math_classes` = 3. Looking at both plots for Seniors, there is a larger sudden decline in main effects than in the interaction effect. The line for Seniors in the interaction effect plot appears the least complicated for both plots. This may suggest a notable difference in choosing which model to decide on. It is also important to note that multiple linear regression works well for Juniors who have taken between 1 and 6 college level math courses and for Seniors who have taken between 1 and 4 college level math courses. Double-checking this with $R^2$ and $R_{adj}^2$, we find that the $R_{adj}^2$ for interaction effect (0.1065) is greater than the $R_{adj}^2$ for our main model (0.0986). We go with the interaction effect. The resulting equation for this regression line is below.
+
+![](images/clipboard-1809383964.png)
+
+Let the estimated response be `expected_grade` and the intercept be Juniors. $x_1$ be Seniors, $x_2$ the number of college math classes, $x_3$ moderate comprehension of simple linear regression,$x_4$ weak comprehension of simple linear regression, $x_5$ how learning simple linear regression has had a neutral effect on attitude towards statistics, \$x_6\$ how learning simple linear regression has had a negative effect on attitude towards statistics, $x_2x_3$ how number of college math classes interacts with moderate comprehension of simple linear regression, and $x_2x_4$ be how number of college math classes interacts with weak comprehension of simple linear regression.
+
+## **Conclusions**
+
+For research question 1 while the results had interesting values. Neither the bootstraps model nor the model's fit showed anything out of the usual. This could be due to the fact that we only had 48 respondents after cleaning. Which would mean that the models will do better if we had more respondents. It is the nature of a short form survey. If we had more time I would like to spend more time and have a few more questions on the survey. I would also like to survey more statistics courses since we only had a sample size of two classes.
+
+For research question 2, the predictors used to predict what a student expects will be their final grade for Math 315 went against what we expected the multiple linear regression model would predict. As an example, using students who had a weak comprehension of simple linear regression, the model predicted that this would result in a 1.773% increase in their final expected grade. Looking at the main effects and interaction effect plots, both are not exactly linear, indicating that the model does not fit the data as we anticipated it would. The plots also trend downward, suggesting that as a student takes more college level math courses, along with other predictor variables, we expect them to do worse grade wise in Math 315. As for the model not fitting the data as best as we thought it would, both models (main effects and interaction effect) had considerably low values for R squared and Adjusted R squared.
+
+## **Limitations**
+
+As noted in the conclusion we had a very small sample size to pick from. The select all that apply questions had to be re-coded manually because of the levels not being sorted properly. The data is Chico State exclusive so we have no idea if the other schools nearby feel the same as the students here at Chico State. The survey was a little shorter than we would have liked. The time crunch proved to be a little detrimental to our survey building. This data didn’t have enough information to have the likert levels and was re-coded to a binary variable so we can do an actual regression model.
+
+## **Ethics and Privacy Concerns**
+
+For collecting our own data, we excluded student names, majors, emails, and gender which ensured anonymity for our respondents. At any point in the survey, you could answer a question you were uncomfortable with by putting “Prefer not to say”. We also had students opt-in to consent to doing the survey. We asked questions that were strictly for answering our research question and were carefully constructed based on literature review on student statistical reasoning.
+
+As the data collection was only 48 total respondents after accounting for missing values, we are not able to extend the work beyond our research question. This project is solely to present our findings about the statistical reasoning of students who had learned simple linear regression.
+
+## **AI Disclosure**
+
+No Artificial Intelligence used at any point during the making of this project.
